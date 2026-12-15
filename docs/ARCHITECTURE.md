@@ -53,7 +53,7 @@ LipaX — переводчик игрового текста для KDE Plasma 6
 | `capture/kwin.rs`, `capture/geometry.rs`, `capture/geometry.js` | ScreenShot2 и клиентская геометрия окна |
 | `capture/portal.rs` | запасной ScreenCast / PipeWire / GStreamer |
 | `detect.rs`, `pipeline/` | детектор текста, независимое состояние областей, OCR, перевод, повторы. `pipeline/mod.rs` — `Pipeline`, цикл тика, `Io` (перевод, кэш), события; `state.rs` — `Phase` и `RegionState`; `inplace.rs` — `inplace_tick`, `read_field`; `preview.rs` — инспектор (`OcrPreview`, `PreviewBox`, `describe`, `edge_note`); `tests.rs` — общие моки и тесты конвейера |
-| `ocr/mod.rs`, `ocr/paddle.rs` | трейт `Ocr` (`recognize`, `recognize_detailed`: строки, координаты, уверенность), Tesseract (TSV), постоянный Python worker PaddleOCR 3.x, движок `auto` (Tesseract → MeikiOCR для японского, если модель скачана → RapidOCR → PaddleOCR) и движок `consensus` (`AnyOcr::consensus`: Tesseract, RapidOCR и MeikiOCR читают один кадр параллельно, результат выбирает `ocr/consensus.rs`; PaddleOCR не участвует) |
+| `ocr/mod.rs` | трейт `Ocr` (`recognize`, `recognize_detailed`: строки, координаты, уверенность), Tesseract (TSV), движок `auto` (Tesseract → MeikiOCR для японского, если модель скачана → RapidOCR; если ни один недоступен, остаётся результат Tesseract) и движок `consensus` (`AnyOcr::consensus`: Tesseract, RapidOCR и MeikiOCR читают один кадр параллельно, результат выбирает `ocr/consensus.rs`) |
 | `ocr/validity.rs`, `ocr/consensus.rs` | замена ML-оценки Translumo (ML.NET): `validity::score(text, language)` — прозрачная оценка правдоподобия 0..1 без обученных данных (письменность языка, доля «похожих на слова» токенов, подмена похожих знаков: смесь латиницы с кириллицей, цифры в словах, слова без гласных; одинокие знаки `\| _ ~`; штраф за очень короткий текст). `consensus::select`: текст, совпавший у `QUORUM` = 3 движков, побеждает; иначе лучшая оценка (+0,08 за каждое совпадающее чтение), при разнице < 0,01 — уверенность движка; чтение длиннее вдвое побеждает при оценке ≥ 0,7. Веса и пороги не калиброваны на размеченных кадрах |
 | `text.rs` | нормализация, сходство по Левенштейну (`similarity`), Jaro (`jaro`), Dice по биграммам (`dice`), `same_reading` (оба коэффициента ≥ порога, регистр и пробелы не в счёт) |
 | `ocr/meiki.rs` | MeikiOCR: детектор и распознаватель японского текста игр (ONNX, та же ONNX Runtime; NMS по символам, вертикальные колонки), модели из того же каталога ([MeikiOCR.md](MeikiOCR.md)) |
@@ -405,8 +405,8 @@ backend объединяет их с актуальными настройкам
 «Перевод → История…» открывает отдельное окно: время, область, оригинал, перевод,
 копирование, очистка, лимит, отключение записи и сохранения между запусками.
 История в памяти ограничена настройкой; файл записывается атомарно с правами 0600.
-«Статус» проверяет Tesseract, PaddleOCR/Python, ONNX Runtime и модели RapidOCR/MeikiOCR, PipeWire и GStreamer и
-показывает команды установки. Подключение PaddleOCR описано в [PaddleOCR.md](PaddleOCR.md), RapidOCR — в [RapidOCR.md](RapidOCR.md), MeikiOCR — в [MeikiOCR.md](MeikiOCR.md).
+«Статус» проверяет Tesseract, ONNX Runtime и модели RapidOCR/MeikiOCR, PipeWire и GStreamer и
+показывает команды установки. RapidOCR описан в [RapidOCR.md](RapidOCR.md), MeikiOCR — в [MeikiOCR.md](MeikiOCR.md).
 
 ## Системный трей, единственный экземпляр, Desktop Actions
 

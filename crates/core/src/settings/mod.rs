@@ -425,9 +425,9 @@ impl Settings {
     /// The confidence below which a reading is rejected: the configured threshold, raised to the CJK floor while a
     /// Chinese, Japanese or Korean model is in use (their garbage on a textured background scores 28–30).
     pub fn effective_minimum_confidence(&self) -> u32 {
-        // PaddleOCR, RapidOCR and MeikiOCR read the first language only; Tesseract (and `auto`, which starts with it) reads all of them.
+        // RapidOCR and MeikiOCR read the first language only; Tesseract (and `auto`, which starts with it) reads all of them.
         let language = match self.recognition.engine.as_str() {
-            "paddleocr" | "rapidocr" | "meikiocr" => crate::tesseract::primary_lang(&self.recognition.language),
+            "rapidocr" | "meikiocr" => crate::tesseract::primary_lang(&self.recognition.language),
             _ => self.recognition.language.as_str(),
         };
         let floor = crate::ocr::filter::effective_min_confidence(language, self.recognition.minimum_confidence);

@@ -132,8 +132,8 @@ impl<C: Capture, O: Ocr, T: Translate + 'static> Io<C, O, T> {
         for (id, result) in recognized {
             if s.recognition.engine == "auto" {
                 match &result {
-                    // The second opinion of `auto` (MeikiOCR for Japanese, RapidOCR, or PaddleOCR in its place) was needed: it reads the field from now on.
-                    Ok(r) if matches!(r.engine, "paddleocr" | "rapidocr" | "meikiocr") => {
+                    // The second opinion of `auto` (MeikiOCR for Japanese, or RapidOCR) was needed: it reads the field from now on.
+                    Ok(r) if matches!(r.engine, "rapidocr" | "meikiocr") => {
                         if state.field_engine.len() >= 64 { state.field_engine.clear(); }
                         if state.field_engine.insert(id, r.engine) != Some(r.engine) {
                             tracing::debug!(target: "pipeline.ocr", region = %region.id, field = id, engine = r.engine, "OCR auto: the field is read with this engine from now on");

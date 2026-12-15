@@ -42,9 +42,6 @@ pub mod qobject {
         #[qproperty(bool, tesseract_busy, cxx_name = "tesseractBusy")]
         /// Геймпады, доступные для горячих клавиш (JSON `gamepad::Probe`); пусто — ещё не проверялось.
         #[qproperty(QString, gamepad_json, cxx_name = "gamepadJson")]
-        /// Состояние окружения PaddleOCR для выбранного Python и языка (JSON `PaddleEnv`); пусто — ещё не проверялось.
-        #[qproperty(QString, paddle_json, cxx_name = "paddleJson")]
-        #[qproperty(bool, paddle_busy, cxx_name = "paddleBusy")]
         /// RapidOCR for the recognition language: model, installed models, ONNX Runtime (JSON `RapidStatus`); empty — not checked yet.
         #[qproperty(QString, rapid_json, cxx_name = "rapidJson")]
         /// A RapidOCR model is being downloaded or deleted.
@@ -233,11 +230,6 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "qtVersion"]
         fn qt_version(self: &Controller) -> QString;
-        /// Проверить окружение PaddleOCR (пакеты, версии, способ установки, язык, модели); результат — в `paddleJson`.
-        /// Ничего не устанавливает: инструкции показывает интерфейс.
-        #[qinvokable]
-        #[cxx_name = "refreshPaddle"]
-        fn refresh_paddle(self: Pin<&mut Controller>);
         /// Check the RapidOCR model of the recognition language and ONNX Runtime; result in `rapidJson`. No network.
         #[qinvokable]
         #[cxx_name = "refreshRapid"]
@@ -478,8 +470,6 @@ pub struct ControllerRust {
     tesseract_json: QString,
     gamepad_json: QString,
     tesseract_busy: bool,
-    paddle_json: QString,
-    paddle_busy: bool,
     rapid_json: QString,
     rapid_busy: bool,
     rapid_progress: i32,
@@ -568,8 +558,6 @@ impl Default for ControllerRust {
             tesseract_json: QString::default(),
             gamepad_json: QString::default(),
             tesseract_busy: false,
-            paddle_json: QString::default(),
-            paddle_busy: false,
             rapid_json: QString::default(),
             rapid_busy: false,
             rapid_progress: 0,

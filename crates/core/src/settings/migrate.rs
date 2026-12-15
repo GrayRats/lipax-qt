@@ -17,7 +17,6 @@ pub(super) const LEGACY_KEYS: &[(&str, &str)] = &[
     ("region", "capture.region"),
     ("source_lang", "recognition.language"),
     ("ocr_engine", "recognition.engine"),
-    ("paddle_python", "recognition.paddle_python"),
     ("ocr_min_confidence", "recognition.minimum_confidence"),
     ("interval_ms", "recognition.interval_ms"),
     ("sensitivity", "recognition.sensitivity"),

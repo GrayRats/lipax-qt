@@ -6,7 +6,7 @@
 //! `LIPAX_RAPID_TEST_MODELS` is a directory with the installed models (`en-mobile/`, `eslav-mobile/`, `ch-mobile/`;
 //! downloaded in the settings or by hand from `ocr_models_catalog.json`). `LIPAX_RAPID_TEST_ORT` names the ONNX Runtime
 //! library (default: the system one), `LIPAX_RAPID_TEST_THREADS` the threads. The benchmark also reads with Tesseract
-//! (when it has the language) and PaddleOCR (`LIPAX_RAPID_TEST_PADDLE_PYTHON=/path/to/venv/bin/python`).
+//! (when it has the language).
 //!
 //! The English and Russian lines are the committed font fixtures; the Japanese one is drawn with the bundled Noto Sans
 //! CJK (see `common`; skipped without the font).
@@ -14,7 +14,6 @@
 mod common;
 
 use image::{DynamicImage, GenericImage, Rgba, RgbaImage};
-use lipa_core::ocr::paddle::PaddleOcr;
 use lipa_core::ocr::rapid::RapidOcr;
 use lipa_core::ocr::{Ocr, OcrResult, Tesseract};
 use lipa_core::settings::{OcrEngine, Settings};
@@ -160,10 +159,8 @@ where F: FnMut() -> Fut, Fut: std::future::Future<Output = Result<OcrResult, lip
 
 #[tokio::test]
 #[ignore = "requires the PP-OCRv5 models (LIPAX_RAPID_TEST_MODELS) and ONNX Runtime; slow"]
-async fn benchmark_frames_against_tesseract_and_paddle() {
+async fn benchmark_frames_against_tesseract() {
     let rapid = engine();
-    let paddle_python = std::env::var("LIPAX_RAPID_TEST_PADDLE_PYTHON").ok();
-    let paddle = PaddleOcr::default();
     // Tesseract dominates the run (about 48 s per 1920×1080 Japanese frame): `LIPAX_RAPID_TEST_SKIP_TESSERACT=1` leaves it out.
     let skip_tesseract = std::env::var_os("LIPAX_RAPID_TEST_SKIP_TESSERACT").is_some();
     let tesseract = TesseractManager::system().detect();
@@ -188,12 +185,6 @@ async fn benchmark_frames_against_tesseract_and_paddle() {
                 let mut s = s.clone();
                 s.recognition.engine = OcrEngine::Tesseract;
                 row("Tesseract", measure(&s, || Tesseract.run_detailed(&img, case.language)).await);
-            }
-            if let Some(python) = &paddle_python {
-                let mut s = s.clone();
-                s.recognition.engine = OcrEngine::PaddleOcr;
-                s.recognition.paddle_python = python.clone();
-                row("PaddleOCR 3.x", measure(&s, || paddle.recognize_detailed(&img, &s)).await);
             }
         }
     }

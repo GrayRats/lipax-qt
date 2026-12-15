@@ -30,7 +30,7 @@ LipaX captures the selected game window, recognizes the text and shows the trans
 - **Translation during play.** Continuous text tracking or a one-off translation on demand. Repeated phrases come from the cache.
 - **Up to three capture regions.** Subtitles, dialogue and menus are read separately. Each region can be switched off and given its own languages and OCR engine.
 - **Two display modes.** A separate translation window over the game, or an overlay on the original text with fitted size and line breaks.
-- **Several OCR engines.** Tesseract, RapidOCR (PP-OCRv5), MeikiOCR (Japanese), PaddleOCR, and an Auto mode that reads again when confidence is low.
+- **Several OCR engines.** Tesseract, RapidOCR (PP-OCRv5), MeikiOCR (Japanese), and an Auto mode that reads again when confidence is low.
 - **Local and online translation.** Bergamot, Google Translate, Yandex Translate, DeepL, Microsoft Translator and a custom API.
 - **Font matching for the original.** In overlay mode the serifs, letter width, monospacing, weight and slant are analysed. The closest family is chosen from 36 bundled fonts, including the kizurium set. PT Serif has a real italic. This finds a similar style, not the exact font name.
 - **Appearance.** Font, text colour, background, border, opacity, corner radius, shadow and outline. The translation window can be pinned, moved and scrolled when the text is long.
@@ -97,12 +97,11 @@ Default cache: `~/.local/share/LipaX/bergamot-models/<pair>/` (respects `XDG_DAT
 | **Tesseract** | `tesseract-data-*` language data | The default engine. Several languages at once. English data is a dependency of the Arch package. |
 | **RapidOCR (PP-OCRv5)** | ONNX Runtime and a model downloaded in Settings | Runs inside the application, no Python. The model follows the primary language. Thread count and GPU can be set if the installed library was built with GPU support. |
 | **MeikiOCR (Japanese)** | ONNX Runtime and a model downloaded in Settings (about 46 MB, LGPL-3.0) | Runs inside the application, no Python. Reads Japanese game text, including vertical text. |
-| **PaddleOCR** | A Python environment with PaddleOCR | Optional. Reads the primary language. Setup is described in a separate guide. |
-| **Auto** | Tesseract and the engines you enabled | When Tesseract is unsure, it tries MeikiOCR (Japanese, if its model is installed), then RapidOCR, and then PaddleOCR if RapidOCR is unavailable. |
+| **Auto** | Tesseract and the engines you enabled | When Tesseract is unsure, it tries MeikiOCR (Japanese, if its model is installed), then RapidOCR. If neither is available, Tesseract's reading stays. |
 
 **RapidOCR and MeikiOCR models are downloaded only with the "Download" button** in the Recognition tab. When you change the language, the application offers to download the missing model, but it never downloads anything by itself. Sizes and SHA-256 are checked before installation. Recognition itself needs no network.
 
-Model sources: [RapidAI/RapidOCR](https://github.com/RapidAI/RapidOCR) and [rtr46/meikiocr](https://github.com/rtr46/meikiocr). Guides: [RapidOCR](docs/RapidOCR.md), [MeikiOCR](docs/MeikiOCR.md), [PaddleOCR](docs/PaddleOCR.md) (in Russian).
+Model sources: [RapidAI/RapidOCR](https://github.com/RapidAI/RapidOCR) and [rtr46/meikiocr](https://github.com/rtr46/meikiocr). Guides: [RapidOCR](docs/RapidOCR.md), [MeikiOCR](docs/MeikiOCR.md).
 
 ### Translation services
 
@@ -186,7 +185,6 @@ Additional components are installed as needed:
 | Russian text through Tesseract | `sudo pacman -S tesseract-data-rus` |
 | Another language through Tesseract | The `tesseract-data-*` package for that language. Installed languages are shown in Settings. |
 | RapidOCR on the CPU | `sudo pacman -S onnxruntime-cpu`, then the model in Settings. |
-| PaddleOCR | An environment as described in the [guide](docs/PaddleOCR.md) (in Russian). |
 
 ### Running a local build for development
 
@@ -240,7 +238,6 @@ Most technical documents are in Russian.
 | [Bergamot](docs/Bergamot.md) | Local translation, model search, manual path and file checks. |
 | [RapidOCR](docs/RapidOCR.md) | ONNX Runtime, languages and models, GPU, settings and benchmarks. |
 | [MeikiOCR](docs/MeikiOCR.md) | Japanese game text, vertical text, benchmarks. |
-| [PaddleOCR](docs/PaddleOCR.md) | Python environment and engine setup. |
 | [Logging](docs/LOGGING.md) | Levels, components, diagnostic messages. |
 | [Architecture](docs/ARCHITECTURE.md) | Application structure, capture, processing pipeline, interface. |
 | [UI modernization](docs/UI-MODERNIZATION.md) | Typography, preview, settings apply policy, checks. |
@@ -254,7 +251,7 @@ Author: **GrayRat**.
 - [Lipa, the original project](https://github.com/satix-one/lipa)
 - [meikipop](https://github.com/rtr46/meikipop)
 - [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) and [language data](https://github.com/tesseract-ocr/tessdata)
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)
+- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (the PP-OCRv5 models that RapidOCR runs)
 - [RapidOCR](https://github.com/RapidAI/RapidOCR)
 - [MeikiOCR](https://github.com/rtr46/meikiocr)
 - [Bergamot Translator — Mozilla](https://github.com/mozilla/bergamot-translator)

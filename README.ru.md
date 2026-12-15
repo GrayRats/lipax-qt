@@ -30,7 +30,7 @@ LipaX захватывает выбранное окно игры, распоз�
 - **Перевод во время игры.** Автоматическое слежение за текстом или разовый перевод по команде. Повторяющиеся фразы берутся из кэша.
 - **До трёх областей захвата.** Субтитры, диалоги и меню читаются отдельно. Каждую область можно выключить и задать ей свои языки и движок распознавания.
 - **Два вида отображения.** Отдельное окно перевода поверх игры или наложение на исходный текст с подгонкой размера и переносов.
-- **Несколько движков распознавания.** Tesseract, RapidOCR (PP-OCRv5), MeikiOCR (японский), PaddleOCR и режим «Авто» с повторным чтением при низкой уверенности.
+- **Несколько движков распознавания.** Tesseract, RapidOCR (PP-OCRv5), MeikiOCR (японский) и режим «Авто» с повторным чтением при низкой уверенности.
 - **Локальный и сетевой перевод.** Bergamot, Google Translate, Yandex Translate, DeepL, Microsoft Translator и собственный API.
 - **Подбор шрифта оригинала.** В режиме наложения анализируются засечки, ширина букв, моноширинность, насыщенность и наклон. Подходящее семейство выбирается из 36 встроенных шрифтов, включая игровые наборы. Для PT Serif доступен настоящий курсив. Это подбор похожего начертания, а не определение точного названия шрифта.
 - **Оформление.** Шрифт, цвет текста, фон, рамка, прозрачность, скругление, тень и обводка. Окно перевода можно закрепить, перемещать и прокручивать, если текст длинный.
@@ -97,12 +97,11 @@ Bergamot переводит текст на вашем компьютере, б�
 | **Tesseract** | Языковые данные `tesseract-data-*` | Движок по умолчанию. Поддерживает несколько языков сразу. Английские данные входят в зависимости Arch-пакета. |
 | **RapidOCR (PP-OCRv5)** | ONNX Runtime и модель из настроек | Работает внутри приложения, без Python. Модель выбирается по основному языку. Можно задать число потоков и GPU, если установленная библиотека с ним собрана. |
 | **MeikiOCR (японский)** | ONNX Runtime и модель из настроек (около 46 МБ, LGPL-3.0) | Работает внутри приложения, без Python. Читает японский текст игр, включая вертикальный. |
-| **PaddleOCR** | Окружение Python с PaddleOCR | Необязательный движок. Читает основной язык. Установка описана в отдельной инструкции. |
-| **Авто** | Tesseract и подключённые движки | Если Tesseract не уверен, пробует MeikiOCR (японский, при наличии модели), затем RapidOCR, а если тот недоступен — PaddleOCR. |
+| **Авто** | Tesseract и подключённые движки | Если Tesseract не уверен, пробует MeikiOCR (японский, при наличии модели), затем RapidOCR. Если ни один недоступен, остаётся результат Tesseract. |
 
 **Модели RapidOCR и MeikiOCR скачиваются только по кнопке «Скачать»** во вкладке «Распознавание». При смене языка приложение предлагает скачать недостающую модель, но само ничего не загружает. Размеры и SHA-256 проверяются перед установкой. Для распознавания сеть не нужна.
 
-Источники моделей: [RapidAI/RapidOCR](https://github.com/RapidAI/RapidOCR) и [rtr46/meikiocr](https://github.com/rtr46/meikiocr). Инструкции: [RapidOCR](docs/RapidOCR.md), [MeikiOCR](docs/MeikiOCR.md), [PaddleOCR](docs/PaddleOCR.md).
+Источники моделей: [RapidAI/RapidOCR](https://github.com/RapidAI/RapidOCR) и [rtr46/meikiocr](https://github.com/rtr46/meikiocr). Инструкции: [RapidOCR](docs/RapidOCR.md), [MeikiOCR](docs/MeikiOCR.md).
 
 ### Сервисы перевода
 
@@ -186,7 +185,6 @@ sudo pacman -U dist/lipax-1.4.6-1-x86_64.pkg.tar.zst
 | Русский текст через Tesseract | `sudo pacman -S tesseract-data-rus` |
 | Другой язык через Tesseract | Пакет `tesseract-data-*` нужного языка. Состояние языков видно в настройках. |
 | RapidOCR на процессоре | `sudo pacman -S onnxruntime-cpu`, затем модель в настройках. |
-| PaddleOCR | Окружение по [инструкции](docs/PaddleOCR.md). |
 
 ### Локальный запуск для разработки
 
@@ -238,7 +236,6 @@ RUST_LOG=debug lipax 2>&1 | tee lipax.log
 | [Bergamot](docs/Bergamot.md) | Локальный перевод, поиск моделей, ручной путь и проверка файлов. |
 | [RapidOCR](docs/RapidOCR.md) | ONNX Runtime, языки и модели, GPU, настройки и замеры. |
 | [MeikiOCR](docs/MeikiOCR.md) | Японский текст игр, вертикальный текст, замеры. |
-| [PaddleOCR](docs/PaddleOCR.md) | Окружение Python и подключение движка. |
 | [Журналирование](docs/LOGGING.md) | Уровни, компоненты, диагностические сообщения. |
 | [Архитектура](docs/ARCHITECTURE.md) | Устройство приложения, захват, конвейер обработки, интерфейс. |
 | [Модернизация интерфейса](docs/UI-MODERNIZATION.md) | Типографика, предпросмотр, политика применения настроек, проверки. |
@@ -251,7 +248,7 @@ RUST_LOG=debug lipax 2>&1 | tee lipax.log
 
 - [meikipop](https://github.com/rtr46/meikipop)
 - [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) и [языковые данные](https://github.com/tesseract-ocr/tessdata)
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)
+- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (модели PP-OCRv5, которые исполняет RapidOCR)
 - [RapidOCR](https://github.com/RapidAI/RapidOCR)
 - [MeikiOCR](https://github.com/rtr46/meikiocr)
 - [Bergamot Translator — Mozilla](https://github.com/mozilla/bergamot-translator)

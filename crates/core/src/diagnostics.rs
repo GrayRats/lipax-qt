@@ -115,7 +115,7 @@ fn application_dirs() -> Vec<std::path::PathBuf> {
 }
 
 pub async fn inspect(s: &Settings) -> Vec<Check> {
-    let (tess, gst, pipewire, plugins, python) = tokio::join!(
+    let (tess, gst, pipewire, plugins) = tokio::join!(
         command_check("Tesseract", "tesseract", &["--version"], "Arch: sudo pacman -S tesseract tesseract-data-eng. Языки — во вкладке «Распознавание»."),
         command_check("GStreamer", "gst-launch-1.0", &["--version"], "Arch: sudo pacman -S gstreamer gst-plugins-base gst-plugins-good gst-plugin-pipewire"),
         command_check("PipeWire (соединение)", "pw-cli", &["info", "0"], "Arch: sudo pacman -S pipewire wireplumber; systemctl --user restart pipewire wireplumber"),
@@ -126,7 +126,6 @@ pub async fn inspect(s: &Settings) -> Vec<Check> {
             }
             rows
         },
-        output(&s.recognition.paddle_python, &["-c", include_str!("ocr/paddle_check.py")]),
     );
     let mut rows = vec![tess, gst, pipewire];
     if s.translation.service == crate::settings::TranslationService::Bergamot {
@@ -137,18 +136,6 @@ pub async fn inspect(s: &Settings) -> Vec<Check> {
         }
     }
     rows.extend(plugins);
-    match python {
-        Ok(json) => {
-            let data: serde_json::Value = serde_json::from_str(&json).unwrap_or_default();
-            let ready = data["ready"].as_bool().unwrap_or(false);
-            rows.push(row("PaddleOCR / PaddlePaddle", if ready { "ready" } else { "error" }, data["detail"].as_str().unwrap_or(&json),
-                "Создайте venv: python3 -m venv ~/.local/share/lipa/paddle-venv; затем ~/.local/share/lipa/paddle-venv/bin/python -m pip install 'paddlepaddle>=3,<4' 'paddleocr>=3,<4'. Укажите абсолютный путь Python во вкладке «Распознавание»."));
-            let models = data["models"].as_array().map(|a| a.iter().filter_map(|v| v.as_str()).collect::<Vec<_>>().join(", ")).unwrap_or_default();
-            rows.push(row("Модели PaddleOCR", "warning", if models.is_empty() { "Локальные модели не найдены; первый OCR потребует загрузки из сети.".into() } else { format!("В кэше: {models}. Совместимость выбранного языка проверяется при распознавании.") },
-                "Первый перевод с PaddleOCR загружает модели. Если загрузка не укладывается в 60 с, подготовьте модели отдельно по docs/PaddleOCR.md и нажмите «Повторить»."));
-        },
-        Err(e) => rows.push(row("Python / PaddleOCR", "error", e, "Укажите путь к Python из venv; инструкция: docs/PaddleOCR.md.")),
-    }
     if s.general.keys_in_wallet {
         let help = "Если кошелёк недоступен, API-ключи остаются в config.toml. Разблокируйте кошелёк (KWallet, GNOME Keyring) и сохраните настройки ещё раз.";
         // The check is a D-Bus round trip with a time limit: not on the async worker thread.

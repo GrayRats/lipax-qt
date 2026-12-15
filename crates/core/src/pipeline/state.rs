@@ -88,7 +88,7 @@ pub(super) struct RegionState {
     /// The OCR lines showed fields glued together: read the region again at once (without waiting for the
     /// picture to change), now that the detector divides the block. Consumed by the next tick.
     pub(super) rescan: bool,
-    /// `auto` engine: fields for which Tesseract was not enough read straight with PaddleOCR from
+    /// `auto` engine: fields for which Tesseract was not enough read straight with the second engine from
     /// then on (the second engine costs time only once, not on every change of the text).
     pub(super) field_engine: HashMap<u64, &'static str>,
     /// Inspector: what the engine said about each field the last time it was read.

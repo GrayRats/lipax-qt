@@ -5,8 +5,6 @@ pub mod consensus;
 pub mod filter;
 pub mod lookalike;
 pub mod meiki;
-pub mod paddle;
-pub mod paddle_env;
 pub mod rapid;
 pub mod rapid_models;
 pub mod validity;
@@ -87,12 +85,9 @@ pub trait Ocr: Send + Sync {
     }
 }
 
-/// `auto`: Tesseract is fast; below this confidence RapidOCR (or PaddleOCR, when RapidOCR is unavailable) gets a chance.
+/// `auto`: Tesseract is fast; below this confidence MeikiOCR or RapidOCR gets a chance.
 pub const AUTO_ACCEPT: f32 = 60.0;
-/// After PaddleOCR failed in `auto` (not installed, no model), it is not tried again for this long:
-/// every attempt costs a Python start.
-const PADDLE_RETRY_AFTER: std::time::Duration = std::time::Duration::from_secs(300);
-/// After RapidOCR failed in `auto` (no model, no ONNX Runtime), PaddleOCR takes its place for this long.
+/// After RapidOCR failed in `auto` or `consensus` (no model, no ONNX Runtime), it is not tried again for this long.
 const RAPID_RETRY_AFTER: std::time::Duration = std::time::Duration::from_secs(300);
 /// After MeikiOCR failed in `auto` (no ONNX Runtime, a broken model), RapidOCR takes its place for this long.
 const MEIKI_RETRY_AFTER: std::time::Duration = std::time::Duration::from_secs(300);
@@ -108,8 +103,6 @@ fn is_better(second: &OcrResult, first: &OcrResult) -> bool {
 
 #[derive(Default)]
 pub struct AnyOcr {
-    paddle: paddle::PaddleOcr,
-    paddle_down_until: std::sync::Mutex<Option<std::time::Instant>>,
     rapid: rapid::RapidOcr,
     rapid_down_until: std::sync::Mutex<Option<std::time::Instant>>,
     meiki: meiki::MeikiOcr,
@@ -137,7 +130,7 @@ impl AnyOcr {
         let keep = |first: OcrResult| failed.map_or(Ok(first), Err);
         let better = |second: &OcrResult, first: &OcrResult| failed_flag || is_better(second, first);
         // MeikiOCR is the second opinion for Japanese when its model is installed (it is optional, nothing is fetched
-        // for it); otherwise RapidOCR is, and PaddleOCR only stands in while RapidOCR is unavailable.
+        // for it); otherwise RapidOCR is. When neither answers, Tesseract's reading stays.
         let meiki = self.meiki.installed(&settings.recognition.language) && !is_down(&self.meiki_down_until);
         let rapid = !is_down(&self.rapid_down_until);
         if meiki || rapid {
@@ -169,38 +162,20 @@ impl AnyOcr {
                     }
                     Ok(_) => return keep(first),
                     Err(e) => {
-                        tracing::debug!(engine = "auto", error = %e, "OCR: RapidOCR unavailable, PaddleOCR is tried instead");
+                        tracing::debug!(engine = "auto", error = %e, "OCR: RapidOCR unavailable, Tesseract result kept");
                         *self.rapid_down_until.lock_recover() = Some(std::time::Instant::now() + RAPID_RETRY_AFTER);
                     }
                 }
             }
         }
-        let down = self.paddle_down_until.lock_recover().is_some_and(|t| std::time::Instant::now() < t);
-        if down { return keep(first); }
-        let second = if filters.is_identity() {
-            self.paddle.recognize_detailed(img, settings).await
-        } else {
-            self.paddle.recognize_detailed(&filtered(img, filters).await?, settings).await
-        };
-        match second {
-            Ok(second) if better(&second, &first) => {
-                tracing::debug!(engine = "auto", tesseract = ?first.confidence, paddleocr = ?second.confidence, "OCR: PaddleOCR is more sure");
-                Ok(second)
-            }
-            Ok(_) => keep(first),
-            Err(e) => {
-                tracing::debug!(engine = "auto", error = %e, "OCR: PaddleOCR unavailable, Tesseract result kept");
-                *self.paddle_down_until.lock_recover() = Some(std::time::Instant::now() + PADDLE_RETRY_AFTER);
-                keep(first)
-            }
-        }
+        keep(first)
     }
 }
 
 impl AnyOcr {
     /// `consensus`: every available engine reads the same frame at once; the text is chosen by the validity score and
     /// the vote (`consensus::select`). Tesseract, RapidOCR and (for Japanese, when its model is installed) MeikiOCR
-    /// take part; PaddleOCR does not, every start of its Python process is too slow for a frame-by-frame mode.
+    /// take part.
     async fn consensus(&self, img: &DynamicImage, settings: &Settings, filters: filter::Preprocess) -> Result<OcrResult, OcrError> {
         let manual = filter::FilterPlan::of(&settings.recognition).without_addition();
         let prepared;
@@ -236,7 +211,7 @@ impl AnyOcr {
 impl Ocr for AnyOcr {
     async fn recognize(&self, img: &DynamicImage, settings: &Settings) -> Result<String, OcrError> {
         match settings.recognition.engine.as_str() {
-            "tesseract" | "paddleocr" | "rapidocr" | "meikiocr" | "auto" | "consensus" => Ok(self.recognize_detailed(img, settings).await?.text),
+            "tesseract" | "rapidocr" | "meikiocr" | "auto" | "consensus" => Ok(self.recognize_detailed(img, settings).await?.text),
             _ => Err(OcrError::UnknownEngine(settings.recognition.engine.as_str().to_owned())),
         }
     }
@@ -286,8 +261,6 @@ impl AnyOcr {
         let r = &settings.recognition;
         match r.engine.as_str() {
             "tesseract" => Tesseract.run_detailed_with(img, &r.language, filters).await,
-            "paddleocr" if filters.is_identity() => self.paddle.recognize_detailed(img, settings).await,
-            "paddleocr" => self.paddle.recognize_detailed(&filtered(img, filters).await?, settings).await,
             "rapidocr" if filters.is_identity() => self.rapid.recognize_detailed(img, settings).await,
             "rapidocr" => self.rapid.recognize_detailed(&filtered(img, filters).await?, settings).await,
             "meikiocr" if filters.is_identity() => self.meiki.recognize_detailed(img, settings).await,

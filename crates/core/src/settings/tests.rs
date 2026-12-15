@@ -34,7 +34,7 @@ overlay_size = [800, 200]
     assert!(!s.appearance.inplace.shadow);
     assert_eq!(s.appearance.inplace.fill_opacity, 0.4);
     assert_eq!(s.capture.regions[0].recognition_language, "jpn");
-    assert_eq!(s.capture.regions[0].engine, Some(OcrEngine::PaddleOcr));
+    assert_eq!(s.capture.regions[0].engine, Some(OcrEngine::RapidOcr), "the removed `paddleocr` name reads as RapidOCR");
     assert_eq!(s.game_profiles["game"].recognition.language, "fra");
     assert_eq!(s.game_profiles["game"].translation_window.size, (800, 200));
     let saved = toml::to_string(&s).unwrap();
@@ -108,8 +108,6 @@ fn the_cjk_floor_follows_the_language_the_engine_reads() {
     let mut s = Settings::default();
     s.recognition.language = "eng+jpn".into();
     assert_eq!(s.effective_minimum_confidence(), 38, "Tesseract reads both");
-    s.recognition.engine = "paddleocr".into();
-    assert_eq!(s.effective_minimum_confidence(), 30, "PaddleOCR reads only English here");
     s.recognition.language = "jpn+eng".into();
     assert_eq!(s.effective_minimum_confidence(), 38);
     // RapidOCR reads the first language too, and keeps PP-OCR's own floor; 0 still switches the check off.
@@ -119,6 +117,17 @@ fn the_cjk_floor_follows_the_language_the_engine_reads() {
     assert_eq!(s.effective_minimum_confidence(), 70);
     s.recognition.minimum_confidence = 0;
     assert_eq!(s.effective_minimum_confidence(), 0);
+}
+
+#[test]
+fn the_removed_paddleocr_engine_name_is_rapidocr_everywhere() {
+    assert_eq!(OcrEngine::from("paddleocr"), OcrEngine::RapidOcr);
+    let s = Settings::from_toml("[recognition]\nengine = \"paddleocr\"\npaddle_python = \"/x/python\"\n[game_profiles.g.recognition]\nengine = \"paddleocr\"\n[[capture.regions]]\nid = \"r\"\nengine = \"paddleocr\"\n");
+    assert_eq!(s.recognition.engine, OcrEngine::RapidOcr);
+    assert_eq!(s.game_profiles["g"].recognition.engine, OcrEngine::RapidOcr);
+    assert_eq!(s.capture.regions[0].engine, Some(OcrEngine::RapidOcr));
+    let saved = toml::to_string(&s).unwrap();
+    assert!(!saved.contains("paddle"), "{saved}");
 }
 
 #[test]

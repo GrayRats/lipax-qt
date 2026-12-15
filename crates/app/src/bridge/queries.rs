@@ -11,23 +11,6 @@ impl qobject::Controller {
     }
     pub(super) fn app_version(&self) -> QString { QString::from(env!("CARGO_PKG_VERSION")) }
 
-    pub(super) fn refresh_paddle(mut self: Pin<&mut Self>) {
-        if *self.paddle_busy() { return; }
-        self.as_mut().set_paddle_busy(true);
-        let (python, language) = { let s = self.rust().shared.settings.borrow(); (s.recognition.paddle_python.clone(), s.recognition.language.clone()) };
-        let python = if python.trim().is_empty() { "python3".to_owned() } else { python.trim().to_owned() };
-        let qt = self.qt_thread();
-        spawn_service(async move {
-            let env = lipa_core::ocr::paddle_env::inspect(&python, &language).await;
-            tracing::debug!(component = "paddleocr", ready = env.ready, summary = %env.summary, "PaddleOCR environment");
-            let json = serde_json::to_string(&env).unwrap_or_default();
-            let _ = qt.queue(move |mut o| {
-                o.as_mut().set_paddle_json(QString::from(json.as_str()));
-                o.as_mut().set_paddle_busy(false);
-            });
-        });
-    }
-
     pub(super) fn refresh_tesseract(mut self: Pin<&mut Self>) {
         if *self.tesseract_busy() {
             return;

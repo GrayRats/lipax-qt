@@ -25,7 +25,6 @@ pkgbase = lipax
 	depends = tesseract-data-eng
 	depends = pcre2
 	optdepends = qqc2-breeze-style: Breeze style for Qt Quick Controls
-	optdepends = python: PaddleOCR in a separate venv (see /usr/share/doc/lipax/PaddleOCR.md)
 	optdepends = onnxruntime: RapidOCR (PP-OCRv5) and MeikiOCR engines, loaded at run time; models are downloaded in Settings (see /usr/share/doc/lipax/RapidOCR.md and MeikiOCR.md)
 	optdepends = tesseract-data-rus: Russian OCR
 	optdepends = tesseract-data-jpn: Japanese OCR
