@@ -42,7 +42,7 @@ LipaX captures the selected game window, recognizes the text and shows the trans
 - **Two display modes.** A separate translation window over the game, or an overlay on the original text with fitted size and line breaks.
 - **Several OCR engines.** Tesseract, RapidOCR (PP-OCRv5), MeikiOCR (Japanese), and an Auto mode that reads again when confidence is low.
 - **Local and online translation.** Bergamot, Google Translate, Yandex Translate, DeepL, Microsoft Translator and a custom API.
-- **Font matching for the original.** In overlay mode the serifs, letter width, monospacing, weight and slant are analysed. The closest family is chosen from the bundled fonts, including the kizurium set. PT Serif has a real italic. This finds a similar style, not the exact font name.
+- **Font matching for the original.** In overlay mode the serifs, letter width, monospacing, weight and slant are analysed. The closest family is chosen from 37 bundled font families, including the kizurium set. PT Serif has a real italic. This finds a similar style, not the exact font name.
 - **Appearance.** Font, text colour, background, border, opacity, corner radius, shadow and outline. The translation window can be pinned, moved and scrolled when the text is long.
 - **Game profiles.** Regions and processing settings are remembered per game when capturing through KWin.
 - **Control without switching windows.** Configurable hotkeys, gamepad chords and a system tray. With minimize-to-tray enabled, translation keeps running after the main window is closed.
