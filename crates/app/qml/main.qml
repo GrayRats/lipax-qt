@@ -174,7 +174,7 @@ ApplicationWindow {
     property bool reducedMotion: false
     Timer { interval: 5000; repeat: true; running: root.visible; onTriggered: root.reducedMotion = ctl.reducedMotion() }
     readonly property string indicatorState: ctl.statusKind === "error" ? "error"
-        : (ctl.modelBusy || ctl.diagnosticsBusy || ctl.rapidBusy || ctl.tesseractBusy || ctl.paddleBusy) ? "processing"
+        : (ctl.modelBusy || ctl.diagnosticsBusy || ctl.rapidBusy || ctl.tesseractBusy) ? "processing"
         : ctl.running ? "running" : "stopped"
     readonly property int textColumns: root.width >= 640 && ui.bodyPoints < 18 ? 2 : 1
 

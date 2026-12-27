@@ -47,7 +47,7 @@ TestCase {
         function copyText(t) { copied = t }
         property string saved: JSON.stringify(Fixture.make({"recognition.language":"eng", "translation.target_language":"ru", "recognition.engine":"tesseract", "capture.source":"auto", "capture.frame_color":"#ff0000", hotkeys:{},
             "capture.regions": [{id: "subtitles", name: "Субтитры", enabled: true, rect: {x: 0, y: 0.7, w: 1, h: 0.3}, recognition_language: "", target_language: "", engine: null, interval_ms: 500, debounce_ms: 400},
-                      {id: "dialogue", name: "Диалоги", enabled: false, rect: null, recognition_language: "jpn", target_language: "", engine: "paddleocr", interval_ms: 800, debounce_ms: 400}],
+                      {id: "dialogue", name: "Диалоги", enabled: false, rect: null, recognition_language: "jpn", target_language: "", engine: "rapidocr", interval_ms: 800, debounce_ms: 400}],
             "capture.active_region": "subtitles", "appearance.window.font_size": 22, "translation_window.border_color": "#00ff00", "translation_window.pinned_corner_radius": 0}))
         function settingsJson() { return saved }
         function missingLanguages(spec) { return "[]" }
@@ -65,10 +65,6 @@ TestCase {
             return JSON.stringify({restartRequired: pending, activeTheme: pending ? "dark" : requested, styleOverridden: false})
         }
         function appVersion() { return "9.9.9" }
-        property string paddleJson: ""
-        property bool paddleBusy: false
-        property int paddleChecks: 0
-        function refreshPaddle() { paddleChecks++ }
         property string rapidJson: ""
         property bool rapidBusy: false
         property int rapidProgress: 0
@@ -265,7 +261,7 @@ TestCase {
         hoverControl(editor, hint)
         tryVerify(() => hint.popupVisible, 2000)
         verify(hint.explanation.includes("Tesseract"))
-        verify(hint.explanation.includes("PaddleOCR"))
+        verify(hint.explanation.includes("RapidOCR"))
         mouseClick(editor, editor.width / 2, editor.height / 2)
         tryVerify(() => editor.popup.visible, 2000, "hover help does not intercept clicks")
         keyClick(Qt.Key_Escape)
@@ -443,11 +439,11 @@ TestCase {
         verify(settings.current.capture.regions[1].enabled)
         compare(settings.history.length, 1)
         compare(settings.diagnostics.length, 2)
-        settings.set("recognition.engine", "paddleocr")
-        compare(settings.current.recognition.engine, "paddleocr")
+        settings.set("recognition.engine", "rapidocr")
+        compare(settings.current.recognition.engine, "rapidocr")
         compare(settings.langModel.length, 12)
         settings.apply()
-        compare(JSON.parse(controller.saved).recognition.engine, "paddleocr")
+        compare(JSON.parse(controller.saved).recognition.engine, "rapidocr")
         tabs.currentIndex = 3
         settings.width = 880
         settings.height = 740
@@ -461,11 +457,6 @@ TestCase {
         if (item.objectName === name) return item
         for (const child of item.children || []) { const f = visualFind(child, name); if (f) return f }
         return null
-    }
-
-    function paddleReport(ready, problems) {
-        return JSON.stringify({ready: ready, summary: ready ? "PaddleOCR 3.0.1 · PaddlePaddle 3.0.0 · виртуальное окружение uv · язык «eng»" : "PaddleOCR не установлен в /usr/bin/python3",
-            problems: problems})
     }
 
     function test_aboutTabRespectsReducedMotionAndTellsWhatLipaXIs() {
@@ -491,7 +482,7 @@ TestCase {
         // What the program is, its version, author, licence and what it stands on.
         compare(visualFind(page.contentItem, "aboutVersion").text, "Версия 9.9.9")
         verify(visualFind(page.contentItem, "aboutDescription").text.indexOf("Переводчик игрового текста") >= 0)
-        verify(visualFind(page.contentItem, "aboutDescription").text.indexOf("PaddleOCR") >= 0)
+        verify(visualFind(page.contentItem, "aboutDescription").text.indexOf("RapidOCR") >= 0)
         verify(visualFind(page.contentItem, "aboutRepository").text.indexOf("github.com/GrayRats/lipax-qt") >= 0)
         const links = visualFind(page.contentItem, "aboutLinks")
         verify(links.count === 7, "seven sources")
@@ -499,54 +490,6 @@ TestCase {
         for (let i = 0; i < links.count; i++) all += links.itemAt(i).text
         for (const needed of ["tesseract-ocr/tesseract", "tessdata_fast", "PaddlePaddle/PaddleOCR", "RapidAI/RapidOCR", "rtr46/meikiocr", "meikipop", "satix-one/lipa"])
             verify(all.indexOf(needed) >= 0, needed)
-    }
-
-    function test_paddleIsCheckedByItselfAndTheFixesAreShown() {
-        settings.reload()
-        settings.show()
-        findChild(settings, "settingsTabs").currentIndex = 1
-        settings.set("recognition.engine", "tesseract")
-        const panel = visualFind(findChild(settings, "settingsPage1").contentItem, "paddleCheck")
-        verify(panel !== null)
-        verify(!panel.visible, "Tesseract needs no check of PaddleOCR")
-        controller.paddleChecks = 0
-        settings.set("recognition.engine", "paddleocr")
-        verify(panel.visible)
-        tryVerify(() => controller.paddleChecks === 1, 3000, "choosing PaddleOCR starts the check")
-        // A change of the Python or of the language checks again.
-        settings.set("recognition.paddle_python", "/home/u/.local/share/lipa/paddle-venv/bin/python")
-        tryVerify(() => controller.paddleChecks === 2, 3000)
-        settings.set("recognition.language", "jpn")
-        tryVerify(() => controller.paddleChecks === 3, 3000)
-        // What is missing, in words, with the ways to fix it as commands that can be copied.
-        controller.paddleJson = paddleReport(false, [{id: "paddleocr-missing", severity: "error", title: "PaddleOCR не установлен в /usr/bin/python3",
-            detail: "Пакет paddleocr (3.x) не найден в этом Python. Выберите способ установки:", options: [
-            {title: "uv (быстро, рекомендуется)", commands: ["uv venv ~/.local/share/lipa/paddle-venv", "uv pip install --python ~/.local/share/lipa/paddle-venv/bin/python 'paddlepaddle>=3,<4' 'paddleocr>=3,<4'"]},
-            {title: "системные пакеты (deb, AUR, pkg)", commands: []}]},
-            {id: "models-missing", severity: "info", title: "Моделей нет в кэше", detail: "Скачаются при первом запуске.", options: []}])
-        const summary = visualFind(panel, "paddleSummary")
-        verify(summary.text.indexOf("✗ ") === 0 && summary.text.indexOf("не установлен") >= 0, summary.text)
-        tryVerify(() => visualFind(panel, "paddleProblem_paddleocr-missing") !== null)
-        verify(visualFind(panel, "paddleProblem_models-missing") !== null)
-        const copy = visualFind(panel, "paddleCopy")
-        verify(copy.visible, "an option with commands can be copied")
-        controller.copied = ""
-        copy.clicked()
-        verify(controller.copied.indexOf("uv venv ~/.local/share/lipa/paddle-venv\nuv pip install") === 0, controller.copied)
-        // A working environment says so.
-        controller.paddleJson = paddleReport(true, [])
-        verify(summary.text.indexOf("✓ PaddleOCR 3.0.1") === 0, summary.text)
-        // The button checks on demand; a check in progress says so.
-        const before = controller.paddleChecks
-        visualFind(panel, "paddleRecheck").clicked()
-        compare(controller.paddleChecks, before + 1)
-        controller.paddleBusy = true
-        verify(summary.text.indexOf("Проверка окружения") === 0)
-        controller.paddleBusy = false
-        controller.paddleJson = ""
-        settings.set("recognition.engine", "tesseract")
-        settings.set("recognition.language", "eng")
-        settings.set("recognition.paddle_python", "")
     }
 
     function rapidReport(installed, library, extra) {
@@ -572,7 +515,7 @@ TestCase {
         settings.set("recognition.engine", "rapidocr")
         verify(panel.visible)
         tryVerify(() => controller.rapidChecks === 1, 3000, "choosing RapidOCR starts the check")
-        // Like PaddleOCR, RapidOCR reads with its own models: no Tesseract packages, a fixed list of languages.
+        // RapidOCR reads with its own models: no Tesseract packages, a fixed list of languages.
         compare(settings.langModel.length, 12)
         verify(!visualFind(page, "rapidVariantBox").visible, "Cyrillic has no server model")
         // A change of the language checks again (the model depends on it).
@@ -984,24 +927,18 @@ TestCase {
         findChild(settings, "settingsTabs").currentIndex = 0
         const box = findChild(settings, "ocrEngineBox")
         verify(box !== null)
-        compare(box.count, 6)
+        compare(box.count, 5)
         settings.set("recognition.engine", "tesseract")
         compare(box.currentIndex, 0)
         settings.set("recognition.engine", "meikiocr")
-        compare(box.currentIndex, 3)
+        compare(box.currentIndex, 2)
         settings.set("recognition.engine", "auto")
-        compare(box.currentIndex, 4)
-        verify(settings.usesPaddle, "auto may call PaddleOCR: its Python is configurable")
+        compare(box.currentIndex, 3)
         verify(settings.usesRapid, "auto calls RapidOCR first: its model is shown")
-        box.currentIndex = 2
-        box.activated(2)
-        compare(settings.current.recognition.engine, "rapidocr")
-        verify(settings.usesRapid && !settings.usesPaddle && !settings.usesTesseract)
         box.currentIndex = 1
         box.activated(1)
-        compare(settings.current.recognition.engine, "paddleocr")
-        settings.set("recognition.engine", "tesseract")
-        verify(!settings.usesPaddle)
+        compare(settings.current.recognition.engine, "rapidocr")
+        verify(settings.usesRapid && !settings.usesTesseract)
 
         const spin = findChild(settings, "ocrMinConfidence")
         verify(spin !== null)

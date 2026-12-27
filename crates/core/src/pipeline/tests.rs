@@ -801,7 +801,7 @@ async fn auto_pins_a_field_to_the_engine_that_was_needed() {
             Ok(crate::ocr::OcrResult { text: "Hello there".into(), lines: Vec::new(), confidence: Some(90.0), engine: self.1, ..Default::default() })
         }
     }
-    for engine in ["paddleocr", "rapidocr", "meikiocr"] {
+    for engine in ["rapidocr", "meikiocr"] {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let cap = Arc::new(MockCapture(Mutex::new(10)));
         let mut p = Pipeline::new(cap.clone(), AutoOcr(seen.clone(), engine), MockTr(Arc::new(AtomicUsize::new(0))));

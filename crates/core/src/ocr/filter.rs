@@ -549,7 +549,7 @@ mod tests {
         r.sharpen = true;
         assert_eq!(FilterPlan::of(&r).resolve(&noisy_frame()), (Preprocess { sharpen: true, ..Preprocess::default() }, false));
         // Other engines keep the automatic filters.
-        for engine in ["tesseract", "paddleocr", "auto"] {
+        for engine in ["tesseract", "auto"] {
             r.engine = engine.into();
             assert!(FilterPlan::of(&r).resolve(&noisy_frame()).1, "{engine}");
         }

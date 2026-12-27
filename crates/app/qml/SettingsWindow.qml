@@ -426,18 +426,7 @@ ApplicationWindow {
         onAccepted: win.set(key, selectedColor.toString().slice(0, 7))
     }
     // ── Tesseract ───────────────────────────────────────────────────────
-    // The PaddleOCR environment of the chosen Python and language (see Controller.refreshPaddle): checked by itself
-    // when PaddleOCR is chosen and whenever the Python or the language changes.
-    readonly property var paddle: { try { return JSON.parse(controller.paddleJson || "{}") } catch (e) { return ({}) } }
-    readonly property string paddleKey: usesPaddle ? (current.recognition.paddle_python || "") + "|" + (current.recognition.language || "") : ""
-    onPaddleKeyChanged: if (paddleKey.length > 0) paddleTimer.restart()
-    Timer {
-        id: paddleTimer
-        interval: 700
-        onTriggered: if (win.usesPaddle) win.controller.refreshPaddle()
-    }
     onVisibleChanged: {
-        if (visible && usesPaddle) paddleTimer.restart()
         if (visible && usesRapid) rapidTimer.restart()
     }
     // RapidOCR (see Controller.refreshRapid): the model of the recognition language and ONNX Runtime; checked when the
@@ -723,11 +712,10 @@ ApplicationWindow {
     readonly property var gameProfileKeys: Object.keys(current.game_profiles || ({})).sort()
     readonly property string currentGameKey: current.capture.window && current.capture.window.resource_class ? current.capture.window.resource_class.trim().toLowerCase() : ""
     // What the capture backend of the chosen window can do (see CaptureCapabilities in core).
-    readonly property bool usesPaddle: current.recognition.engine === "paddleocr" || current.recognition.engine === "auto"
     readonly property bool usesRapid: current.recognition.engine === "rapidocr" || current.recognition.engine === "meikiocr" || current.recognition.engine === "auto" || current.recognition.engine === "consensus"
     readonly property string rapidName: current.recognition.engine === "meikiocr" ? "MeikiOCR" : "RapidOCR"
     // Tesseract's languages and packages matter unless the engine is one that reads with its own models.
-    readonly property bool usesTesseract: current.recognition.engine !== "paddleocr" && current.recognition.engine !== "rapidocr" && current.recognition.engine !== "meikiocr"
+    readonly property bool usesTesseract: current.recognition.engine !== "rapidocr" && current.recognition.engine !== "meikiocr"
     readonly property var capabilities: {
         try {
             return JSON.parse(controller.captureCapabilities || "{}");
@@ -1268,7 +1256,7 @@ ApplicationWindow {
                                 onActivated: win.setRegionField(regionFrame.index, "target_language", currentIndex === 0 ? "" : currentText)
                             }
                             FieldLabel {
-                                helpText: qsTr("OCR (Optical Character Recognition) распознаёт текст на изображении. Смена движка или модели переинициализирует распознавание без перезапуска LipaX. Tesseract, PaddleOCR, RapidOCR и MeikiOCR распознают текст в области захвата. MeikiOCR читает только японский (игры и визуальные новеллы). Автоматический режим при низкой уверенности Tesseract повторяет распознавание через MeikiOCR (японский, если его модель скачана), затем RapidOCR или PaddleOCR.")
+                                helpText: qsTr("OCR (Optical Character Recognition) распознаёт текст на изображении. Смена движка или модели переинициализирует распознавание без перезапуска LipaX. Tesseract, RapidOCR и MeikiOCR распознают текст в области захвата. MeikiOCR читает только японский (игры и визуальные новеллы). Автоматический режим при низкой уверенности Tesseract повторяет распознавание через MeikiOCR (японский, если его модель скачана), затем RapidOCR.")
                                 text: qsTr("Движок распознавания")
                                 helpControl: recognitionEngineHelpTarget1
                             }
@@ -1276,8 +1264,8 @@ ApplicationWindow {
                                 id: recognitionEngineHelpTarget1
                                 Layout.fillWidth: true
                                 Layout.minimumWidth: 0
-                                readonly property var values: ["", "tesseract", "paddleocr", "rapidocr", "meikiocr", "auto", "consensus"]
-                                model: [qsTr("Как в общих настройках"), "Tesseract", "PaddleOCR", "RapidOCR", "MeikiOCR", qsTr("Авто"), qsTr("Консенсус")]
+                                readonly property var values: ["", "tesseract", "rapidocr", "meikiocr", "auto", "consensus"]
+                                model: [qsTr("Как в общих настройках"), "Tesseract", "RapidOCR", "MeikiOCR", qsTr("Авто"), qsTr("Консенсус")]
                                 currentIndex: Math.max(0, values.indexOf(regionFrame.modelData.engine || ""))
                                 onActivated: win.setRegionField(regionFrame.index, "engine", values[currentIndex] || null)
                             }
@@ -1372,7 +1360,7 @@ ApplicationWindow {
                 columnSpacing: ui.margin
                 rowSpacing: ui.gap
                 FieldLabel {
-                    helpText: qsTr("Tesseract, PaddleOCR, RapidOCR и MeikiOCR распознают текст в области захвата. MeikiOCR читает только японский (игры и визуальные новеллы). Автоматический режим при низкой уверенности Tesseract повторяет распознавание через MeikiOCR (японский, если его модель скачана), затем RapidOCR или PaddleOCR.")
+                    helpText: qsTr("Tesseract, RapidOCR и MeikiOCR распознают текст в области захвата. MeikiOCR читает только японский (игры и визуальные новеллы). Автоматический режим при низкой уверенности Tesseract повторяет распознавание через MeikiOCR (японский, если его модель скачана), затем RapidOCR.")
                     text: qsTr("Движок распознавания")
                     helpControl: recognitionEngineHelpTarget2
                 }
@@ -1381,132 +1369,18 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     objectName: "ocrEngineBox"
-                    readonly property var values: ["tesseract", "paddleocr", "rapidocr", "meikiocr", "auto", "consensus"]
-                    model: ["Tesseract", "PaddleOCR 3.x", "RapidOCR (PP-OCRv5)", qsTr("MeikiOCR (японский, игры)"), qsTr("Авто: Tesseract, при сомнении MeikiOCR, RapidOCR или PaddleOCR"), qsTr("Консенсус: все движки читают кадр, побеждает правдоподобнее и совпавшее")]
+                    readonly property var values: ["tesseract", "rapidocr", "meikiocr", "auto", "consensus"]
+                    model: ["Tesseract", "RapidOCR (PP-OCRv5)", qsTr("MeikiOCR (японский, игры)"), qsTr("Авто: Tesseract, при сомнении MeikiOCR или RapidOCR"), qsTr("Консенсус: все движки читают кадр, побеждает правдоподобнее и совпавшее")]
                     currentIndex: Math.max(0, values.indexOf(win.current.recognition.engine))
                     onActivated: win.set("recognition.engine", values[currentIndex])
-                }
-                FieldLabel {
-                    helpText: qsTr("Путь к интерпретатору Python, в окружении которого установлены PaddleOCR и PaddlePaddle.")
-                    text: qsTr("Python для PaddleOCR")
-                    visible: win.usesPaddle
-                    helpControl: paddlePythonHelpTarget1
-                }
-                TextField {
-                    id: paddlePythonHelpTarget1
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    visible: win.usesPaddle
-                    text: win.current.recognition.paddle_python || "python3"
-                    placeholderText: qsTr("/путь/к/venv/bin/python")
-                    onTextEdited: win.set("recognition.paddle_python", text)
                 }
                 Label {
                     Layout.columnSpan: 2
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     wrapMode: Text.Wrap
-                    visible: win.usesPaddle
-                    text: win.current.recognition.engine === "auto" ? qsTr("Сначала читает Tesseract; если он сам не уверен в результате (ниже 60 %), текст перечитывает RapidOCR, а если RapidOCR недоступен (нет модели или ONNX Runtime) — PaddleOCR. Если и он не установлен, остаётся результат Tesseract; недоступный движок пробуется снова через несколько минут. Установка: docs/RapidOCR.md, docs/PaddleOCR.md.") : qsTr("PaddleOCR использует основной язык; дополнительные языки относятся к Tesseract. При первом запуске загружаются модели. Установка: docs/PaddleOCR.md.")
-                }
-                ColumnLayout {
-                    objectName: "paddleCheck"
-                    visible: win.usesPaddle
-                    Layout.columnSpan: 2
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    spacing: 8
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Label {
-                            objectName: "paddleSummary"
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            wrapMode: Text.Wrap
-                            font.bold: true
-                            color: win.controller.paddleBusy || win.paddle.ready === undefined ? palette.text : win.paddle.ready ? ui.success : ui.error
-                            text: win.controller.paddleBusy ? qsTr("Проверка окружения PaddleOCR…") : (win.paddle.ready === undefined ? qsTr("Окружение PaddleOCR ещё не проверено") : (win.paddle.ready ? "✓ " : "✗ ") + win.paddle.summary)
-                        }
-                        Button {
-                    id: settingsActionUnique4
-                    HoverHint { control: settingsActionUnique4; feature: settingsActionUnique4.text; explanation: qsTr("Проверяет выбранное окружение PaddleOCR и язык распознавания. Проверка не устанавливает пакеты."); active: settingsActionUnique4.enabled }
-                            objectName: "paddleRecheck"
-                            text: qsTr("Проверить снова")
-                            enabled: !win.controller.paddleBusy
-                            ToolTip.visible: hovered
-                            ToolTip.delay: 400
-                            ToolTip.text: qsTr("Заново проверить Python, пакеты paddleocr и paddlepaddle, язык и модели")
-                            onClicked: win.controller.refreshPaddle()
-                        }
-                    }
-                    Repeater {
-                        model: win.paddle.problems || []
-                        delegate: ColumnLayout {
-                            id: problem
-                            required property var modelData
-                            objectName: "paddleProblem_" + modelData.id
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            spacing: 4
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                wrapMode: Text.Wrap
-                                font.bold: true
-                                color: problem.modelData.severity === "error" ? ui.error : problem.modelData.severity === "warning" ? ui.warning : ui.information
-                                text: (problem.modelData.severity === "error" ? qsTr("Ошибка: ") : problem.modelData.severity === "warning" ? qsTr("Внимание: ") : qsTr("Заметка: ")) + problem.modelData.title
-                            }
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                wrapMode: Text.Wrap
-                                opacity: 0.8
-                                text: problem.modelData.detail
-                            }
-                            Repeater {
-                                model: problem.modelData.options || []
-                                delegate: ColumnLayout {
-                                    id: installOption
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    Layout.minimumWidth: 0
-                                    spacing: 2
-                                    Label {
-                                        text: "• " + installOption.modelData.title
-                                        font.bold: true
-                                    }
-                                    TextArea {
-                                        objectName: "paddleCommands"
-                                        Layout.fillWidth: true
-                                        Layout.minimumWidth: 0
-                                        visible: installOption.modelData.commands.length > 0
-                                        readOnly: true
-                                        selectByMouse: true
-                                        wrapMode: Text.WrapAnywhere
-                                        font.family: "monospace"
-                                        font.pointSize: ui.description.pointSize
-                                        text: installOption.modelData.commands.join("\n")
-                                    }
-                                    Button {
-                    id: settingsActionUnique5
-                    HoverHint { control: settingsActionUnique5; feature: settingsActionUnique5.text; explanation: qsTr("Копирует команду или сведения в буфер обмена. Команда автоматически не выполняется."); active: settingsActionUnique5.enabled }
-                                        objectName: "paddleCopy"
-                                        visible: installOption.modelData.commands.length > 0
-                                        text: qsTr("Копировать команды")
-                                        onClicked: win.controller.copyText(installOption.modelData.commands.join("\n"))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        wrapMode: Text.Wrap
-                        opacity: 0.85
-                        font.pointSize: ui.description.pointSize
-                        text: qsTr("Команды только показываются: LipaX ничего не устанавливает сам. Выполните их в терминале от своего пользователя (не root), затем укажите Python окружения выше; проверка запустится сама.")
-                    }
+                    visible: win.current.recognition.engine === "auto"
+                    text: qsTr("Сначала читает Tesseract; если он сам не уверен в результате (ниже 60 %), текст перечитывает MeikiOCR (японский, если его модель скачана) или RapidOCR. Если и они недоступны (нет модели или ONNX Runtime), остаётся результат Tesseract; недоступный движок пробуется снова через несколько минут. Установка: docs/RapidOCR.md.")
                 }
                 FieldLabel {
                     helpText: win.rapidName === "MeikiOCR"
@@ -1778,7 +1652,7 @@ ApplicationWindow {
                     Layout.minimumWidth: 0
                     wrapMode: Text.Wrap
                     opacity: 0.855
-                    text: qsTr("Текст, в котором сам движок не уверен (мусор из-за фона, анимации, мелкого шрифта), не переводится и не показывается. ") + qsTr("0 — не проверять. Для японского, китайского и корейского порог автоматически не ниже 38 %: их мусор на текстурном фоне набирает 28–30 %. С RapidOCR порог не ниже 50 %: PP-OCR уверен в мусоре сильнее Tesseract. Работает с Tesseract, PaddleOCR и RapidOCR; причина отброшенного текста видна в «Просмотре OCR».")
+                    text: qsTr("Текст, в котором сам движок не уверен (мусор из-за фона, анимации, мелкого шрифта), не переводится и не показывается. ") + qsTr("0 — не проверять. Для японского, китайского и корейского порог автоматически не ниже 38 %: их мусор на текстурном фоне набирает 28–30 %. С RapidOCR порог не ниже 50 %: PP-OCR уверен в мусоре сильнее Tesseract. Работает с Tesseract, RapidOCR и MeikiOCR; причина отброшенного текста видна в «Просмотре OCR».")
                 }
                 Label {
                     text: qsTr("Фильтры изображения перед распознаванием")
@@ -4349,7 +4223,7 @@ ApplicationWindow {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                     text: qsTr("Переводчик игрового текста в реальном времени для KDE Plasma 6 (KWin, Wayland). Распознаёт текст в выбранном окне ")
-                        + qsTr("(Tesseract, PaddleOCR или RapidOCR), переводит и показывает поверх оригинала или в отдельном окне.")
+                        + qsTr("(Tesseract, RapidOCR или MeikiOCR), переводит и показывает поверх оригинала или в отдельном окне.")
                 }
                 Item {
                     id: tickerViewport
@@ -4360,7 +4234,7 @@ ApplicationWindow {
                         id: tickerText
                         objectName: "aboutTicker"
                         anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("LipaX — распознавание и перевод игрового текста  ·  Qt 6 / QML  ·  KDE Plasma  ·  Wayland  ·  Tesseract  ·  PaddleOCR  ·  RapidOCR")
+                        text: qsTr("LipaX — распознавание и перевод игрового текста  ·  Qt 6 / QML  ·  KDE Plasma  ·  Wayland  ·  Tesseract  ·  RapidOCR")
                         font: ui.body
                         opacity: 0.85
                         wrapMode: Text.Wrap
@@ -4406,7 +4280,7 @@ ApplicationWindow {
                         { url: "https://github.com/rtr46/meikipop", role: qsTr("зависимость") },
                         { url: "https://github.com/tesseract-ocr/tesseract", role: qsTr("распознавание: Tesseract OCR") },
                         { url: "https://github.com/tesseract-ocr/tessdata_fast", role: qsTr("языковые модели Tesseract") },
-                        { url: "https://github.com/PaddlePaddle/PaddleOCR", role: qsTr("распознавание: PaddleOCR") },
+                        { url: "https://github.com/PaddlePaddle/PaddleOCR", role: qsTr("модели распознавания PP-OCRv5: PaddleOCR") },
                         { url: "https://github.com/RapidAI/RapidOCR", role: qsTr("распознавание: RapidOCR (модели PP-OCRv5 в ONNX)") },
                         { url: "https://github.com/rtr46/meikiocr", role: qsTr("распознавание: MeikiOCR (японский, модели LGPL-3.0)") }
                     ]

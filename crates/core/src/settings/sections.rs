@@ -45,7 +45,6 @@ impl Default for CaptureSettings {
 pub struct TextRecognitionSettings {
     pub language: String,
     pub engine: OcrEngine,
-    pub paddle_python: String,
     /// Threads of ONNX Runtime for RapidOCR; 0 is half of the cores, at most 4 (`ocr::rapid::effective_threads`).
     pub rapid_threads: u32,
     /// Use a GPU execution provider of ONNX Runtime when the installed library has one; otherwise the CPU.
@@ -73,7 +72,6 @@ impl Default for TextRecognitionSettings {
         Self {
             language: "eng".into(),
             engine: "tesseract".into(),
-            paddle_python: "python3".into(),
             rapid_threads: 0,
             rapid_use_gpu: false,
             rapid_variant: "mobile".into(),
